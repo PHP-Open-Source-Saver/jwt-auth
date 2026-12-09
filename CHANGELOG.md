@@ -12,6 +12,7 @@ You can find and compare releases at the [GitHub release page](https://github.co
 - Trigger Authenticated event when loading user from token
 
 ### Fixed
+- Lcobucci provider ignored `setAlgo()` and `setKeys()`; the signing configuration is now rebuilt after any of `setAlgo()`, `setSecret()` or `setKeys()`.
 - Laravel Octane does not keep tymon.jwt warm between requests.
 - Scope tymon.jwt.manager, tymon.jwt.payload.factory, and tymon.jwt.auth so refreshFlow / payload claims do not stick across Octane requests; reset refreshFlow after refresh() and rebuild decode payloads with a fresh claims collection.
 

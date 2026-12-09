@@ -112,18 +112,50 @@ class Lcobucci extends Provider implements JWT
     public function setSecret($secret)
     {
         $this->secret = $secret;
-        $this->generateConfig();
+        $this->config = null;
 
         return $this;
     }
 
     /**
-     * Gets the {@see $config} attribute.
+     * Set the algorithm used to sign the token and regenerate the config on next use.
+     *
+     * @param string $algo
+     *
+     * @return $this
+     */
+    public function setAlgo($algo)
+    {
+        $this->algo = $algo;
+        $this->config = null;
+
+        return $this;
+    }
+
+    /**
+     * Set the keys used to sign the token and regenerate the config on next use.
+     *
+     * @return $this
+     */
+    public function setKeys(array $keys)
+    {
+        $this->keys = $keys;
+        $this->config = null;
+
+        return $this;
+    }
+
+    /**
+     * Gets the {@see $config} attribute, regenerating it if a setter has changed the algorithm, secret or keys.
      *
      * @return Configuration
      */
     public function getConfig()
     {
+        if (null === $this->config) {
+            $this->generateConfig();
+        }
+
         return $this->config;
     }
 
@@ -154,14 +186,14 @@ class Lcobucci extends Provider implements JWT
     public function encode(array $payload)
     {
         $this->builder = null;
-        $this->builder = $this->config->builder();
+        $this->builder = $this->getConfig()->builder();
 
         try {
             foreach ($payload as $key => $value) {
                 $this->builder = $this->addClaim($key, $value);
             }
 
-            return $this->builder->getToken($this->config->signer(), $this->config->signingKey())->toString();
+            return $this->builder->getToken($this->getConfig()->signer(), $this->getConfig()->signingKey())->toString();
         } catch (\Exception $e) {
             throw new JWTException('Could not create token: '.$e->getMessage(), $e->getCode(), $e);
         }
@@ -178,13 +210,15 @@ class Lcobucci extends Provider implements JWT
      */
     public function decode($token)
     {
+        $config = $this->getConfig();
+
         try {
-            $jwt = $this->config->parser()->parse($token);
+            $jwt = $config->parser()->parse($token);
         } catch (\Exception $e) {
             throw new TokenInvalidException('Could not decode token: '.$e->getMessage(), $e->getCode(), $e);
         }
 
-        if (!$this->config->validator()->validate($jwt, ...$this->config->validationConstraints())) {
+        if (!$config->validator()->validate($jwt, ...$config->validationConstraints())) {
             throw new TokenInvalidException('Token Signature could not be verified.');
         }
 
@@ -208,7 +242,7 @@ class Lcobucci extends Provider implements JWT
     protected function addClaim($key, $value): Builder
     {
         if (!isset($this->builder)) {
-            $this->builder = $this->config->builder();
+            $this->builder = $this->getConfig()->builder();
         }
 
         return match ($key) {
