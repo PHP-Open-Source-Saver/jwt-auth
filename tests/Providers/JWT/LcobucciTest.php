@@ -284,6 +284,52 @@ class LcobucciTest extends AbstractTestCase
         $this->assertSame('header.payload.signature', $token);
     }
 
+    public function testItShouldSignWithTheNewAlgorithmAfterSettingTheAlgorithm()
+    {
+        $provider = new Lcobucci('OF8SQY475aF8uiRuWunK9ZO6VdZDBemkOF8SQY475aF8uiRuWunK9ZO6VdZDBemk', 'HS256', []);
+
+        $token = $provider->setAlgo('HS512')->encode(['sub' => '1']);
+        $header = json_decode(base64_decode(explode('.', $token)[0]), true);
+
+        $this->assertSame('HS512', $header['alg']);
+        $this->assertSame('1', $provider->decode($token)['sub']);
+    }
+
+    public function testItShouldSwitchFromASymmetricToAnAsymmetricAlgorithm()
+    {
+        $provider = (new Lcobucci('OF8SQY475aF8uiRuWunK9ZO6VdZDBemk', 'HS256', []))
+            ->setAlgo('RS256')
+            ->setKeys($this->generateRsaKeys());
+
+        $token = $provider->encode(['sub' => '1']);
+        $header = json_decode(base64_decode(explode('.', $token)[0]), true);
+
+        $this->assertSame('RS256', $header['alg']);
+        $this->assertSame('1', $provider->decode($token)['sub']);
+    }
+
+    public function testItShouldSignWithTheNewKeysAfterSettingTheKeys()
+    {
+        $provider = new Lcobucci('does_not_matter', 'RS256', ['private' => 'invalid', 'public' => 'invalid']);
+
+        $token = $provider
+            ->setKeys($this->generateRsaKeys())
+            ->encode(['sub' => '1']);
+
+        $this->assertSame('1', $provider->decode($token)['sub']);
+    }
+
+    /**
+     * The dummy keys are too short for lcobucci/jwt to sign with, so tests that really sign need fresh ones.
+     */
+    private function generateRsaKeys(): array
+    {
+        $key = openssl_pkey_new(['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA]);
+        openssl_pkey_export($key, $private);
+
+        return ['private' => $private, 'public' => openssl_pkey_get_details($key)['key']];
+    }
+
     public function getProvider($secret, $algo, array $keys = [])
     {
         $provider = new Lcobucci($secret, $algo, $keys);
