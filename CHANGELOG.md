@@ -12,6 +12,7 @@ You can find and compare releases at the [GitHub release page](https://github.co
 - Trigger Authenticated event when loading user from token
 
 ### Fixed
+- PHP 8.6 deprecation: `is_a()` called with a string first argument when decoding claims in the Lcobucci provider (replaced by `instanceof`).
 - Laravel Octane does not keep tymon.jwt warm between requests.
 - Scope tymon.jwt.manager, tymon.jwt.payload.factory, and tymon.jwt.auth so refreshFlow / payload claims do not stick across Octane requests; reset refreshFlow after refresh() and rebuild decode payloads with a fresh claims collection.
 
