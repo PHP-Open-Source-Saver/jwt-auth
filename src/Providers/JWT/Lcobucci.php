@@ -189,7 +189,7 @@ class Lcobucci extends Provider implements JWT
         }
 
         return (new Collection($jwt->claims()->all()))->map(function ($claim) {
-            if (is_a($claim, \DateTimeImmutable::class)) {
+            if ($claim instanceof \DateTimeImmutable) {
                 return $claim->getTimestamp();
             }
             if (is_object($claim) && method_exists($claim, 'getValue')) {
