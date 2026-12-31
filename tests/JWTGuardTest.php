@@ -401,7 +401,8 @@ class JWTGuardTest extends AbstractTestCase
     public function testItShouldLogoutTheUserByInvalidatingTheToken()
     {
         $this->jwt->shouldReceive('setRequest')->andReturn($this->jwt);
-        $this->jwt->shouldReceive('getToken')->once()->andReturn(true);
+        $this->jwt->shouldReceive('getToken')->andReturn(true);
+        $this->jwt->shouldReceive('check')->with(true)->andReturn(false);
         $this->jwt->shouldReceive('invalidate')->once()->andReturn(true);
         $this->jwt->shouldReceive('unsetToken')->once();
 
@@ -420,7 +421,8 @@ class JWTGuardTest extends AbstractTestCase
     public function testItShouldLogoutTheUserEvenWithExpiredToken()
     {
         $this->jwt->shouldReceive('setRequest')->andReturn($this->jwt);
-        $this->jwt->shouldReceive('getToken')->once()->andReturn(true);
+        $this->jwt->shouldReceive('getToken')->andReturn(true);
+        $this->jwt->shouldReceive('check')->with(true)->andReturn(false);
         $this->jwt->shouldReceive('invalidate')->andThrow(TokenExpiredException::class);
         $this->jwt->shouldReceive('unsetToken')->once();
 
@@ -431,6 +433,36 @@ class JWTGuardTest extends AbstractTestCase
         $this->eventDispatcher->shouldReceive('dispatch')
             ->once()
             ->with(\Mockery::type(Logout::class));
+
+        $this->guard->logout();
+        $this->assertNull($this->guard->getUser());
+    }
+
+    public function testItShouldPassTheUserFromTheTokenToTheLogoutEvent()
+    {
+        $user = new LaravelUserStub();
+
+        $payload = \Mockery::mock(Payload::class);
+        $payload->shouldReceive('offsetGet')->once()->with('sub')->andReturn(1);
+
+        $this->jwt->shouldReceive('setRequest')->andReturn($this->jwt);
+        $this->jwt->shouldReceive('getToken')->andReturn('foo.bar.baz');
+        // The user has to be resolved before the token is blacklisted.
+        $this->jwt->shouldReceive('check')->once()->with(true)->ordered()->andReturn($payload);
+        $this->jwt->shouldReceive('checkSubjectModel')->once()->andReturn(true);
+        $this->jwt->shouldReceive('invalidate')->once()->ordered()->andReturn(true);
+        $this->jwt->shouldReceive('unsetToken')->once();
+
+        $this->provider->shouldReceive('getModel')->once()->andReturn(LaravelUserStub::class);
+        $this->provider->shouldReceive('retrieveById')->once()->with(1)->andReturn($user);
+
+        $this->eventDispatcher->shouldReceive('dispatch')
+            ->once()
+            ->with(\Mockery::type(Authenticated::class));
+
+        $this->eventDispatcher->shouldReceive('dispatch')
+            ->once()
+            ->with(\Mockery::on(fn ($event) => $event instanceof Logout && $event->user === $user));
 
         $this->guard->logout();
         $this->assertNull($this->guard->getUser());

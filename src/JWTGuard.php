@@ -216,13 +216,17 @@ class JWTGuard implements Guard
      */
     public function logout($forceForever = false)
     {
+        // Resolve the user before the token is invalidated, so the Logout event
+        // gets it even when user() has not been called earlier in the request.
+        $user = $this->user();
+
         try {
             $this->requireToken()->invalidate($forceForever);
         } catch (JWTException $e) {
             // Proceed with the logout as normal if we can't invalidate the token
         }
 
-        $this->fireLogoutEvent($this->user);
+        $this->fireLogoutEvent($user);
 
         $this->user = null;
         $this->jwt->unsetToken();
