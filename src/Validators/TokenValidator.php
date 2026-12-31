@@ -39,6 +39,10 @@ class TokenValidator extends Validator
      */
     protected function validateStructure($token)
     {
+        if (!is_string($token)) {
+            throw new TokenInvalidException('Token must be a string');
+        }
+
         $parts = explode('.', $token);
 
         if (3 !== count($parts)) {
