@@ -66,6 +66,24 @@ class TokenValidatorTest extends AbstractTestCase
         $this->validator->check($token);
     }
 
+    #[DataProviderExternal(TokenValidatorTest::class, 'dataProviderNonStringTokens')]
+    public function testItShouldThrowAnExceptionWhenProvidingANonStringToken($token)
+    {
+        $this->expectException(TokenInvalidException::class);
+        $this->expectExceptionMessage('Token must be a string');
+
+        $this->validator->check($token);
+    }
+
+    public static function dataProviderNonStringTokens()
+    {
+        return [
+            [['one.two.three']],
+            [null],
+            [123],
+        ];
+    }
+
     public static function dataProviderMalformedTokens()
     {
         return [
